@@ -1,0 +1,855 @@
+{
+  "id": "particle_showcase",
+  "title": "جشنواره ذرات رنگی و باران",
+  "width": 14,
+  "height": 10,
+  "tile_size": 1.9,
+  "duration": 180,
+  "player_speed": 6.2,
+  "spawns": [
+    [
+      1,
+      4
+    ],
+    [
+      12,
+      5
+    ]
+  ],
+  "blocked": [
+    [
+      4,
+      2
+    ],
+    [
+      9,
+      7
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      9,
+      2
+    ],
+    [
+      6,
+      4
+    ],
+    [
+      7,
+      5
+    ],
+    [
+      2,
+      2
+    ],
+    [
+      11,
+      7
+    ]
+  ],
+  "theme": "sky_island",
+  "objects": [
+    {
+      "x": 3,
+      "y": 3,
+      "kind": "crystal",
+      "transform": {
+        "offset": [
+          0.25,
+          0,
+          0.3
+        ],
+        "yaw": 40,
+        "scale": 1.35
+      },
+      "layer": "جلوه‌ها"
+    },
+    {
+      "x": 10,
+      "y": 3,
+      "kind": "crystal",
+      "transform": {
+        "offset": [
+          -0.2,
+          0.1,
+          0.45
+        ],
+        "yaw": -40,
+        "scale": 0.85
+      },
+      "layer": "جلوه‌ها"
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "kind": "column",
+      "transform": {
+        "offset": [
+          0,
+          -0.2,
+          0.12
+        ],
+        "yaw": 70,
+        "scale": 1.15
+      },
+      "layer": "معماری"
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "kind": "column",
+      "transform": {
+        "offset": [
+          0.1,
+          0.1,
+          0.1
+        ],
+        "yaw": -20,
+        "scale": 1.5
+      },
+      "layer": "معماری"
+    },
+    {
+      "x": 6,
+      "y": 7,
+      "kind": "crate"
+    }
+  ],
+  "water_enabled": true,
+  "particles_enabled": true,
+  "color_bomb_enabled": true,
+  "water_settings": {
+    "amplitude": 0.36,
+    "wavelength": 9.5,
+    "wave_speed": 1.15,
+    "choppiness": 0.56,
+    "direction": 38.0,
+    "detail": 1.05,
+    "normal_strength": 1.3,
+    "reflectivity": 0.64,
+    "roughness": 0.29,
+    "foam": 0.72,
+    "foam_threshold": 0.64,
+    "sparkle": 1.12,
+    "opacity": 1.0,
+    "extent": 34.0,
+    "mesh_step": 1.25,
+    "animation_fps": 30.0,
+    "shore_foam": 0.8,
+    "depth_tint": 0.53,
+    "palette": "ocean",
+    "shader": true
+  },
+  "powers": {
+    "spray": true,
+    "shield": true,
+    "speed": true,
+    "trap": true,
+    "chain": true,
+    "spray_range": 4,
+    "shield_duration": 5.0,
+    "speed_duration": 5.0,
+    "speed_multiplier": 1.7,
+    "trap_duration": 14.0,
+    "trap_slow_duration": 3.0,
+    "chain_radius": 2,
+    "double_score": true
+  },
+  "bonus_cells": [
+    [
+      4,
+      3
+    ]
+  ],
+  "interactive_cells": [],
+  "match_rules": {
+    "victory_mode": "timed",
+    "territory_percent": 65,
+    "score_target": 75,
+    "survival_wave_period": 9.0,
+    "survival_intensity": 3,
+    "survival_seed": 9714
+  },
+  "grenade": {
+    "enabled": true,
+    "max_health": 100,
+    "fuse": 2.0,
+    "radius_tiles": 2.25,
+    "damage": 80,
+    "cooldown": 9.0,
+    "throw_tiles": 1.6,
+    "friendly_fire": false
+  },
+  "scene_settings": {
+    "sun_intensity": 1.0,
+    "ambient_intensity": 1.0,
+    "fill_intensity": 1.0,
+    "light_warmth": 0.12,
+    "fog_density": 0.002,
+    "metal_shine": 52.0,
+    "rain_enabled": true,
+    "rain_intensity": 0.48,
+    "rain_wind": 1.2,
+    "rain_speed": 21.0,
+    "rain_radius": 32.0,
+    "fire_enabled": true,
+    "fire_intensity": 0.9,
+    "explosion_scale": 1.0,
+    "smoke_intensity": 0.8,
+    "spark_intensity": 0.9,
+    "impact_fx_enabled": true,
+    "lightning_enabled": false,
+    "rain_seed": 8317
+  },
+  "terrain": {
+    "enabled": true,
+    "cells": [
+      {
+        "x": -4,
+        "y": -2,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": -4,
+        "y": 1,
+        "height": 1.864,
+        "surface": "rock"
+      },
+      {
+        "x": -4,
+        "y": 2,
+        "height": 2.492,
+        "surface": "rock"
+      },
+      {
+        "x": -4,
+        "y": 3,
+        "height": 1.864,
+        "surface": "rock"
+      },
+      {
+        "x": -4,
+        "y": 11,
+        "height": 0.0,
+        "surface": "road"
+      },
+      {
+        "x": -3,
+        "y": -2,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": -3,
+        "y": 0,
+        "height": -0.45,
+        "surface": "water"
+      },
+      {
+        "x": -3,
+        "y": 1,
+        "height": -0.45,
+        "surface": "water"
+      },
+      {
+        "x": -3,
+        "y": 2,
+        "height": -0.45,
+        "surface": "water"
+      },
+      {
+        "x": -3,
+        "y": 3,
+        "height": -0.45,
+        "surface": "water"
+      },
+      {
+        "x": -3,
+        "y": 4,
+        "height": -0.45,
+        "surface": "water"
+      },
+      {
+        "x": -3,
+        "y": 5,
+        "height": -0.45,
+        "surface": "water"
+      },
+      {
+        "x": -3,
+        "y": 6,
+        "height": -0.45,
+        "surface": "water"
+      },
+      {
+        "x": -3,
+        "y": 7,
+        "height": -0.45,
+        "surface": "water"
+      },
+      {
+        "x": -3,
+        "y": 8,
+        "height": -0.45,
+        "surface": "water"
+      },
+      {
+        "x": -3,
+        "y": 9,
+        "height": -0.45,
+        "surface": "water"
+      },
+      {
+        "x": -3,
+        "y": 10,
+        "height": -0.45,
+        "surface": "water"
+      },
+      {
+        "x": -3,
+        "y": 11,
+        "height": -0.45,
+        "surface": "water"
+      },
+      {
+        "x": -2,
+        "y": -2,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": -2,
+        "y": 1,
+        "height": 1.864,
+        "surface": "rock"
+      },
+      {
+        "x": -2,
+        "y": 2,
+        "height": 2.492,
+        "surface": "rock"
+      },
+      {
+        "x": -2,
+        "y": 3,
+        "height": 1.864,
+        "surface": "rock"
+      },
+      {
+        "x": -2,
+        "y": 11,
+        "height": 0.0,
+        "surface": "road"
+      },
+      {
+        "x": -1,
+        "y": -2,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": -1,
+        "y": 2,
+        "height": 0.4,
+        "surface": "rock"
+      },
+      {
+        "x": -1,
+        "y": 11,
+        "height": 0.0,
+        "surface": "road"
+      },
+      {
+        "x": 0,
+        "y": -2,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 0,
+        "y": 11,
+        "height": 0.0,
+        "surface": "road"
+      },
+      {
+        "x": 1,
+        "y": -2,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 1,
+        "y": 11,
+        "height": 0.0,
+        "surface": "road"
+      },
+      {
+        "x": 2,
+        "y": -2,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 2,
+        "y": 11,
+        "height": 0.0,
+        "surface": "road"
+      },
+      {
+        "x": 3,
+        "y": -3,
+        "height": 0.98,
+        "surface": "grass"
+      },
+      {
+        "x": 3,
+        "y": -2,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 3,
+        "y": 11,
+        "height": 0.0,
+        "surface": "road"
+      },
+      {
+        "x": 4,
+        "y": -4,
+        "height": 1.864,
+        "surface": "grass"
+      },
+      {
+        "x": 4,
+        "y": -3,
+        "height": 2.492,
+        "surface": "grass"
+      },
+      {
+        "x": 4,
+        "y": -2,
+        "height": 1.864,
+        "surface": "sand"
+      },
+      {
+        "x": 4,
+        "y": 11,
+        "height": 0.0,
+        "surface": "road"
+      },
+      {
+        "x": 5,
+        "y": -4,
+        "height": 2.492,
+        "surface": "grass"
+      },
+      {
+        "x": 5,
+        "y": -3,
+        "height": 3.8,
+        "surface": "grass"
+      },
+      {
+        "x": 5,
+        "y": -2,
+        "height": 2.492,
+        "surface": "sand"
+      },
+      {
+        "x": 5,
+        "y": -1,
+        "height": 0.4,
+        "surface": "grass"
+      },
+      {
+        "x": 5,
+        "y": 11,
+        "height": 0.0,
+        "surface": "road"
+      },
+      {
+        "x": 6,
+        "y": -4,
+        "height": 1.864,
+        "surface": "grass"
+      },
+      {
+        "x": 6,
+        "y": -3,
+        "height": 2.492,
+        "surface": "grass"
+      },
+      {
+        "x": 6,
+        "y": -2,
+        "height": 1.864,
+        "surface": "sand"
+      },
+      {
+        "x": 6,
+        "y": 11,
+        "height": 0.0,
+        "surface": "road"
+      },
+      {
+        "x": 6,
+        "y": 12,
+        "height": 0.98,
+        "surface": "rock"
+      },
+      {
+        "x": 7,
+        "y": -3,
+        "height": 0.98,
+        "surface": "grass"
+      },
+      {
+        "x": 7,
+        "y": -2,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 7,
+        "y": 11,
+        "height": 1.864,
+        "surface": "road"
+      },
+      {
+        "x": 7,
+        "y": 12,
+        "height": 2.492,
+        "surface": "rock"
+      },
+      {
+        "x": 7,
+        "y": 13,
+        "height": 1.864,
+        "surface": "rock"
+      },
+      {
+        "x": 8,
+        "y": -2,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 8,
+        "y": 10,
+        "height": 0.4,
+        "surface": "rock"
+      },
+      {
+        "x": 8,
+        "y": 11,
+        "height": 2.492,
+        "surface": "road"
+      },
+      {
+        "x": 8,
+        "y": 12,
+        "height": 3.8,
+        "surface": "rock"
+      },
+      {
+        "x": 8,
+        "y": 13,
+        "height": 2.492,
+        "surface": "rock"
+      },
+      {
+        "x": 9,
+        "y": -2,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 9,
+        "y": 11,
+        "height": 1.864,
+        "surface": "road"
+      },
+      {
+        "x": 9,
+        "y": 12,
+        "height": 2.492,
+        "surface": "rock"
+      },
+      {
+        "x": 9,
+        "y": 13,
+        "height": 1.864,
+        "surface": "rock"
+      },
+      {
+        "x": 10,
+        "y": -2,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 10,
+        "y": 11,
+        "height": 0.0,
+        "surface": "road"
+      },
+      {
+        "x": 10,
+        "y": 12,
+        "height": 0.98,
+        "surface": "rock"
+      },
+      {
+        "x": 11,
+        "y": -2,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 11,
+        "y": 11,
+        "height": 0.0,
+        "surface": "road"
+      },
+      {
+        "x": 12,
+        "y": -2,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 12,
+        "y": 11,
+        "height": 0.0,
+        "surface": "road"
+      },
+      {
+        "x": 13,
+        "y": -2,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 13,
+        "y": 11,
+        "height": 0.0,
+        "surface": "road"
+      },
+      {
+        "x": 14,
+        "y": -2,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 14,
+        "y": 5,
+        "height": 0.4,
+        "surface": "rock"
+      },
+      {
+        "x": 14,
+        "y": 11,
+        "height": 0.0,
+        "surface": "road"
+      },
+      {
+        "x": 15,
+        "y": -2,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 15,
+        "y": 0,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 15,
+        "y": 1,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 15,
+        "y": 2,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 15,
+        "y": 3,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 15,
+        "y": 4,
+        "height": 1.864,
+        "surface": "sand"
+      },
+      {
+        "x": 15,
+        "y": 5,
+        "height": 2.492,
+        "surface": "sand"
+      },
+      {
+        "x": 15,
+        "y": 6,
+        "height": 1.864,
+        "surface": "sand"
+      },
+      {
+        "x": 15,
+        "y": 7,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 15,
+        "y": 8,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 15,
+        "y": 9,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 15,
+        "y": 10,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 15,
+        "y": 11,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 16,
+        "y": -2,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 16,
+        "y": 3,
+        "height": 0.98,
+        "surface": "rock"
+      },
+      {
+        "x": 16,
+        "y": 4,
+        "height": 2.492,
+        "surface": "rock"
+      },
+      {
+        "x": 16,
+        "y": 5,
+        "height": 3.8,
+        "surface": "rock"
+      },
+      {
+        "x": 16,
+        "y": 6,
+        "height": 2.492,
+        "surface": "rock"
+      },
+      {
+        "x": 16,
+        "y": 7,
+        "height": 0.98,
+        "surface": "rock"
+      },
+      {
+        "x": 16,
+        "y": 11,
+        "height": 0.0,
+        "surface": "road"
+      },
+      {
+        "x": 17,
+        "y": -2,
+        "height": 0.0,
+        "surface": "sand"
+      },
+      {
+        "x": 17,
+        "y": 4,
+        "height": 1.864,
+        "surface": "rock"
+      },
+      {
+        "x": 17,
+        "y": 5,
+        "height": 2.492,
+        "surface": "rock"
+      },
+      {
+        "x": 17,
+        "y": 6,
+        "height": 1.864,
+        "surface": "rock"
+      },
+      {
+        "x": 17,
+        "y": 11,
+        "height": 0.0,
+        "surface": "road"
+      }
+    ]
+  },
+  "particle_profiles": {
+    "version": 1,
+    "slots": {
+      "claim": {
+        "density": 1.6,
+        "speed": 1.3,
+        "lifetime": 1.4,
+        "tint": "#88EFFF"
+      },
+      "blast": {
+        "density": 1.45,
+        "speed": 1.45,
+        "size": 1.25
+      },
+      "grenade": {
+        "density": 1.55,
+        "spread": 1.4,
+        "size": 1.25
+      },
+      "flame": {
+        "density": 1.3,
+        "size": 1.3,
+        "tint": "#FFB276"
+      },
+      "smoke": {
+        "density": 1.6,
+        "lifetime": 1.45,
+        "gravity": 0.4,
+        "opacity": 0.7
+      },
+      "spark": {
+        "density": 1.55,
+        "speed": 1.55,
+        "lifetime": 0.7
+      },
+      "rain": {
+        "density": 1.35,
+        "speed": 1.25,
+        "opacity": 0.7,
+        "tint": "#B4DFFF"
+      }
+    }
+  }
+}

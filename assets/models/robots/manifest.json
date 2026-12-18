@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "runners": {
+    "blue": {
+      "model": "Player.glb",
+      "clips": {
+        "idle": "Idle_Subtle",
+        "run": "Walk",
+        "hit": "Hit_Chest",
+        "knockback": "Hit_Knockback_RM",
+        "sprint": "Sprint",
+        "victory": "Victory",
+        "defeat": "Defeat"
+      },
+      "scale": 1.0,
+      "forward_offset": 180.0,
+      "z_offset": 0.0,
+      "walk_cadence": 1.18
+    },
+    "orange": {
+      "model": "Enemy.glb",
+      "clips": {
+        "idle": "Idle_Subtle",
+        "run": "Walk",
+        "hit": "Hit_Chest",
+        "knockback": "Hit_Knockback_RM",
+        "sprint": "Sprint",
+        "victory": "Victory",
+        "defeat": "Defeat"
+      },
+      "scale": 0.83,
+      "forward_offset": 180.0,
+      "z_offset": 0.0,
+      "walk_cadence": 1.18
+    }
+  }
+}

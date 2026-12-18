@@ -1,0 +1,3 @@
+# Contributing / مشارکت
+
+Open an issue with reproducible steps, operating system, Python version, map and relevant logs (remove local paths and peer IPs if private). Submit focused changes with regression tests; preserve the map schema and LAN protocol or document explicit compatibility migrations. Keep original Persian strings and add corresponding English display translations. Do not upload personal projects, secrets, build artifacts or assets without redistribution permission. Graphics fixes must identify the GPU and distinguish actual render checks from static tests. The source release is experimental; please do not claim production or Windows build support without tests.

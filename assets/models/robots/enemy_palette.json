@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "materials": {
+    "jay.chain": "#EBC16C",
+    "jay.hair_mesh": "#344054",
+    "jay.shoes_main": "#46546B",
+    "jay.shoes_laces": "#BDC6D8",
+    "jay.shoes_black": "#E8DEDC",
+    "DefaultMaterial": "#CBD6E2",
+    "jay.shoes_sole_side": "#C88B46",
+    "jay.shades_red": "#F35C43",
+    "jay.shades_grey": "#677589",
+    "jay.shades_black": "#384251",
+    "jay.skin": "#C88970",
+    "jay.head": "#B97765",
+    "jay.inner_mouth": "#51232D",
+    "jay.jacket_main": "#F16B35",
+    "jay.jacket_rim": "#FFCD4D",
+    "jay.jacket_black": "#37465F",
+    "jay.jacket_zipper": "#B6C3D7",
+    "jay.jacket_zipper_handle": "#F7CB64",
+    "jay.shorts_red": "#D9553F",
+    "jay.shorts_white": "#F3E7DC",
+    "jay.hat": "#53618C",
+    "jay.shoes_sole": "#79869D"
+  }
+}

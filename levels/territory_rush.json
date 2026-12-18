@@ -1,0 +1,96 @@
+{
+  "id": "territory_rush",
+  "title": "فتح سریع قلمرو",
+  "width": 14,
+  "height": 10,
+  "tile_size": 1.9,
+  "duration": 180,
+  "player_speed": 6.2,
+  "spawns": [
+    [
+      1,
+      4
+    ],
+    [
+      12,
+      5
+    ]
+  ],
+  "blocked": [
+    [
+      4,
+      2
+    ],
+    [
+      9,
+      7
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      9,
+      2
+    ],
+    [
+      6,
+      4
+    ],
+    [
+      7,
+      5
+    ]
+  ],
+  "theme": "sky_island",
+  "water_enabled": true,
+  "particles_enabled": true,
+  "color_bomb_enabled": true,
+  "water_settings": {
+    "amplitude": 0.36,
+    "wavelength": 9.5,
+    "wave_speed": 1.15,
+    "choppiness": 0.56,
+    "direction": 38.0,
+    "detail": 1.05,
+    "normal_strength": 1.3,
+    "reflectivity": 0.64,
+    "roughness": 0.29,
+    "foam": 0.72,
+    "foam_threshold": 0.64,
+    "sparkle": 1.12,
+    "opacity": 1.0,
+    "extent": 34.0,
+    "mesh_step": 1.25,
+    "animation_fps": 30.0,
+    "shore_foam": 0.8,
+    "depth_tint": 0.53,
+    "palette": "ocean",
+    "shader": true
+  },
+  "powers": {
+    "spray": true,
+    "shield": true,
+    "speed": true,
+    "trap": true,
+    "chain": true,
+    "spray_range": 4,
+    "shield_duration": 5.0,
+    "speed_duration": 5.0,
+    "speed_multiplier": 1.7,
+    "trap_duration": 14.0,
+    "trap_slow_duration": 3.0,
+    "chain_radius": 2,
+    "double_score": true
+  },
+  "bonus_cells": [
+    [
+      4,
+      3
+    ]
+  ],
+  "match_rules": {
+    "victory_mode": "territory",
+    "territory_percent": 55
+  }
+}

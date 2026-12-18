@@ -1,0 +1,30 @@
+name: Python and Tk regression tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  headless-and-tk:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        language: [fa, en]
+    env:
+      BCT_LANGUAGE: ${{ matrix.language }}
+      BCT_EXPORT_GUI_TEST: '1'
+      BCT_MATERIAL_GUI_TEST: '1'
+      BCT_PARTICLE_GUI_TEST: '1'
+      BCT_CHARACTER_GUI_TEST: '1'
+      BCT_PHYSICS_GUI_TEST: '1'
+      BCT_LOGIC_GUI_TEST: '1'
+      BCT_AI_GUI_TEST: '1'
+      BCT_CINEMATIC_GUI_TEST: '1'
+      BCT_OPT_GUI_TEST: '1'
+      BCT_BILINGUAL_GUI_TEST: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth python3-tk fonts-dejavu-core
+      - run: python -m pip install 'Pillow>=10.4,<12' 'numpy>=1.26,<3'
+      - run: xvfb-run -a python -m unittest discover -s tests -p 'test_*.py' -q

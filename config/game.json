@@ -1,0 +1,18 @@
+{
+  "window": [
+    1440,
+    900
+  ],
+  "vsync": true,
+  "music_volume": 0.28,
+  "effects_volume": 0.55,
+  "title": "Behzad Color Territory",
+  "developer": "Behzad",
+  "website": "",
+  "graphics_quality": "balanced",
+  "optimization": {
+    "lod_enabled": false,
+    "lod_near_distance": 60.0,
+    "profile_cpu": true
+  }
+}
