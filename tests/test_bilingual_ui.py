@@ -27,7 +27,7 @@ class TranslationTests(unittest.TestCase):
         set_language('en')
         expected={'ستون 3  |  ردیف 4\nمانع':'Column 3  |  Row 4\nObstacle',
             'جان 30 / 100':'HP 30 / 100',
-            'نسخهٔ 0.17.11.1':'Version 0.17.11.1',
+            'نسخهٔ 0.17.11.2':'Version 0.17.11.2',
             'میزبان: آماده  |  مهمان: در انتظار':'Host: Ready  |  Guest: Waiting',
             'نقشه: جزیره رنگ‌ها  |  زمان: 180 ثانیه':'Map: Color Island  |  Time: 180 seconds',
             'شارژ مجدد: 9 ثانیه':'Cooldown: 9 seconds'}

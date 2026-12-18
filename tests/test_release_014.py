@@ -96,7 +96,7 @@ class PbrBuildTests(unittest.TestCase):
 
     def test_versioned_builder_packages_models_and_shaders(self):
         from tools.windows_builder import BUILD_VERSION,builder_args,check_packaging_inputs
-        self.assertEqual(BUILD_VERSION,'0.17.11.1')
+        self.assertEqual(BUILD_VERSION,'0.17.11.2')
         argv=' '.join(builder_args(Path('python.exe')))
         self.assertIn('gltf',argv)
         self.assertIn('simplepbr',argv)

@@ -17,6 +17,25 @@ from game.network.protocol import (MAGIC,VERSION,PORT,DISCOVERY_PORT,
                                    MAX_FRAME,encode,decode)
 
 
+# Internal transport notifications must never be accepted from the wire.
+# The two verification messages belong to the existing loopback diagnostic.
+_GUEST_MESSAGES=frozenset(('input','ready','verified','ping'))
+_HOST_MESSAGES=frozenset(('start','snapshot','lobby_ready_state','special_fx',
+                         'grenade_fx','ability_fx','interaction_fx','verification_complete','ping'))
+_DISCOVERY_LIMIT=128
+_DISCOVERY_TTL=4.0
+
+
+def discovery_advert(data):
+    advert=json.loads(data)
+    if not isinstance(advert,dict) or advert.get('magic')!=MAGIC or type(advert.get('version')) is not int or advert['version']!=VERSION:
+        raise ValueError('Invalid discovery advertisement')
+    port=advert.get('port',PORT)
+    if type(port) is not int or not 1<=port<=65535:
+        raise ValueError('Invalid discovery port')
+    return port
+
+
 class LanSession:
     def __init__(self,role,*,host='127.0.0.1',port=PORT,discovery=True,player_name='Guest'):
         if role not in ('host','client'):raise ValueError('role host/client')
@@ -30,6 +49,7 @@ class LanSession:
         self.connected=False
         self._thread=None
         self._sockets=[]
+        self._session_lock=threading.Lock()
         self._prefetch=bytearray()
         self._metrics_lock=threading.Lock()
         self._bytes_in=0
@@ -67,14 +87,16 @@ class LanSession:
 
     def stop(self):
         self._stop.set()
-        for sock in list(self._sockets):
+        with self._session_lock:
+            sockets=list(self._sockets)
+        for sock in sockets:
             try:sock.shutdown(socket.SHUT_RDWR)
             except OSError:pass
             try:sock.close()
             except OSError:pass
         if self._thread and self._thread is not threading.current_thread():
             self._thread.join(timeout=1.2)
-        self.connected=False
+        self._set_connected(False)
 
     def poll(self,limit=48):
         result=[]
@@ -84,15 +106,31 @@ class LanSession:
         return result
 
     def send(self,data):
-        if self._stop.is_set():return
         packed=encode(data)
-        try:self.outgoing.put_nowait(packed)
-        except queue.Full:
-            # Drop superseded state rather than stall 60-Hz gameplay.
-            try:self.outgoing.get_nowait()
-            except queue.Empty:pass
+        with self._session_lock:
+            if self._stop.is_set() or not self.connected:return
             try:self.outgoing.put_nowait(packed)
-            except queue.Full:pass
+            except queue.Full:
+                # Keep the existing bounded non-blocking gameplay policy.
+                try:self.outgoing.get_nowait()
+                except queue.Empty:pass
+                try:self.outgoing.put_nowait(packed)
+                except queue.Full:pass
+
+    def _set_connected(self,value):
+        with self._session_lock:
+            self.connected=value
+            # A new peer must never receive the former peer's queued frames.
+            if not value:
+                while True:
+                    try:self.outgoing.get_nowait()
+                    except queue.Empty:break
+
+    def _wire_event(self,payload):
+        allowed=_GUEST_MESSAGES if self.role=='host' else _HOST_MESSAGES
+        name=payload['type']
+        if name not in allowed:raise ValueError('Unexpected LAN message for peer role')
+        if name!='ping':self._event(payload)
 
     def _event(self,data):
         try:self.events.put_nowait(data)
@@ -109,14 +147,28 @@ class LanSession:
         except (OSError,TimeoutError,ValueError,ConnectionError) as exc:
             if not self._stop.is_set():self._event({'type':'error','message':str(exc)})
         finally:
-            self.connected=False
-            for sock in self._sockets:
+            self._set_connected(False)
+            with self._session_lock:
+                sockets=list(self._sockets)
+                self._sockets.clear()
+            for sock in sockets:
                 try:sock.close()
                 except OSError:pass
             self._event({'type':'disconnected'})
 
     def _register(self,sock):
-        self._sockets.append(sock);return sock
+        with self._session_lock:
+            if self._stop.is_set():
+                sock.close()
+                raise ConnectionError('LAN session stopped')
+            self._sockets.append(sock)
+        return sock
+
+    def _forget(self,sock):
+        with self._session_lock:
+            if sock in self._sockets:self._sockets.remove(sock)
+        try:sock.close()
+        except OSError:pass
 
     def _host_loop(self):
         listener=self._register(socket.socket(socket.AF_INET,socket.SOCK_STREAM))
@@ -138,44 +190,52 @@ class LanSession:
             try:conn,peer=listener.accept()
             except socket.timeout:continue
             conn=self._register(conn)
+            joined=False
+            reason='Guest disconnected'
             try:
                 conn.settimeout(5.)
                 greeting=self._recv_one(conn)
-                if greeting.get('type')!='hello' or greeting.get('magic')!=MAGIC or greeting.get('version')!=VERSION:
+                if greeting.get('type')!='hello' or greeting.get('magic')!=MAGIC or type(greeting.get('version')) is not int or greeting['version']!=VERSION:
                     raise ValueError('Client protocol version mismatch')
                 conn.sendall(encode({'type':'welcome','version':VERSION,'player':2}))
                 conn.settimeout(.25)
-                self.connected=True
+                self._set_connected(True)
+                joined=True
                 self._event({'type':'peer_joined','address':peer[0],
                              'name':str(greeting.get('name','Guest'))[:40]})
                 self._connected_loop(conn)
             except (OSError,ValueError,ConnectionError,TimeoutError) as exc:
-                if not self._stop.is_set():self._event({'type':'peer_left','message':str(exc)})
+                reason=str(exc)
             finally:
-                self.connected=False
-                try:conn.close()
-                except OSError:pass
-                self._event({'type':'peer_left','message':'Guest disconnected'})
+                self._set_connected(False)
+                self._prefetch.clear()
+                self._forget(conn)
+                if joined and not self._stop.is_set():
+                    self._event({'type':'peer_left','message':reason})
 
     def _client_loop(self):
         conn=self._register(socket.create_connection((self.host,self.port),timeout=5.))
         conn.settimeout(5.)
         conn.sendall(encode({'type':'hello','magic':MAGIC,'version':VERSION,'name':self.player_name}))
         welcome=self._recv_one(conn)
-        if welcome.get('type')!='welcome' or welcome.get('version')!=VERSION:
+        if welcome.get('type')!='welcome' or type(welcome.get('version')) is not int or welcome['version']!=VERSION or type(welcome.get('player')) is not int or welcome['player']!=2:
             raise ValueError('Unsupported host protocol')
-        self.connected=True
+        self._set_connected(True)
         self._event({'type':'connected','address':self.host})
         conn.settimeout(.25)
         self._connected_loop(conn)
 
     def _recv_one(self,conn):
         buf=bytearray()
+        deadline=time.monotonic()+5.
         while b'\n' not in buf:
+            remaining=deadline-time.monotonic()
+            if remaining<=0:raise TimeoutError('LAN handshake timed out')
+            conn.settimeout(remaining)
             part=conn.recv(4096)
             if not part:raise ConnectionError('Peer closed the socket')
             buf.extend(part)
-            if len(buf)>MAX_FRAME:raise ValueError('Oversize LAN frame')
+            if len(buf)>MAX_FRAME and b'\n' not in buf:raise ValueError('Oversize LAN frame')
         frame,_,tail=buf.partition(b'\n')
         self._prefetch=bytearray(tail)
         self._received(frame)
@@ -188,11 +248,12 @@ class LanSession:
             while b'\n' in buffer:
                 line,_,tail=buffer.partition(b'\n');buffer=bytearray(tail)
                 payload=decode(bytes(line))
+                self._wire_event(payload)
                 self._received(line)
-                if payload['type']!='ping':self._event(payload)
+                last_rx=time.monotonic()
             now=time.monotonic()
             if now-last_rx>9:raise TimeoutError('LAN connection timed out')
-            if now-last_beat>2:
+            if now-last_beat>2 and len(pending)<40:
                 pending.append(encode({'type':'ping'}));last_beat=now
             while len(pending)<40:
                 try:pending.append(self.outgoing.get_nowait())
@@ -202,13 +263,15 @@ class LanSession:
             if read_ready:
                 part=conn.recv(65536)
                 if not part:raise ConnectionError('Peer disconnected')
-                buffer.extend(part);last_rx=now
+                buffer.extend(part)
                 if len(buffer)>MAX_FRAME+65536:raise ValueError('Excessive socket input')
                 while b'\n' in buffer:
                     line,_,tail=buffer.partition(b'\n');buffer=bytearray(tail)
                     payload=decode(bytes(line))
+                    self._wire_event(payload)
                     self._received(line)
-                    if payload['type']!='ping':self._event(payload)
+                    last_rx=time.monotonic()
+                if len(buffer)>MAX_FRAME:raise ValueError('Oversize LAN frame')
             if write_ready and pending:
                 payload=pending[0]
                 sent=conn.send(payload)
@@ -260,19 +323,29 @@ class LanDiscovery:
                 try:data,from_addr=sock.recvfrom(1024)
                 except socket.timeout:continue
                 try:
-                    advert=json.loads(data)
-                    if advert.get('magic')!=MAGIC or advert.get('version')!=VERSION:continue
-                    address=from_addr[0];port=int(advert.get('port',PORT))
-                    if 1<=port<=65535:
-                        with self._lock:self.matches[address]=(port,time.monotonic())
-                except (ValueError,TypeError,UnicodeDecodeError):continue
+                    port=discovery_advert(data)
+                    self._remember(from_addr[0],port)
+                except (ValueError,TypeError,UnicodeDecodeError,RecursionError,OverflowError):continue
         except OSError:pass  # Manual IP remains available when multicast/broadcast blocked.
         finally:sock.close()
 
-    def hosts(self):
+    def _prune(self,now):
+        for addr,(_,stamp) in list(self.matches.items()):
+            if now-stamp>=_DISCOVERY_TTL:del self.matches[addr]
+
+    def _remember(self,address,port):
         now=time.monotonic()
         with self._lock:
-            return {addr:port for addr,(port,stamp) in self.matches.items() if now-stamp<4.}
+            self._prune(now)
+            if address not in self.matches and len(self.matches)>=_DISCOVERY_LIMIT:
+                oldest=min(self.matches,key=lambda addr:self.matches[addr][1])
+                del self.matches[oldest]
+            self.matches[address]=(port,now)
+
+    def hosts(self):
+        with self._lock:
+            self._prune(time.monotonic())
+            return {addr:port for addr,(port,_) in self.matches.items()}
 
     def stop(self):
         self._stop.set()

@@ -186,7 +186,7 @@ class GameExportTests(unittest.TestCase):
     def test_existing_editor_windows_builder_stays_separate(self):
         from tools import windows_builder
         self.assertIn('main.py',windows_builder.builder_args(Path('python.exe'))[-1])
-        self.assertEqual(windows_builder.BUILD_VERSION,'0.17.11.1')
+        self.assertEqual(windows_builder.BUILD_VERSION,'0.17.11.2')
         batch=(e.ROOT/'BUILD_GAME_WINDOWS.bat').read_text(encoding='utf-8')
         self.assertIn('--export-game-config',batch)
         self.assertIn('BUILD_WINDOWS.bat',batch)

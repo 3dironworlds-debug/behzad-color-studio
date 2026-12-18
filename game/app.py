@@ -1,6 +1,6 @@
 """Executable application, local two-player showcase of gameplay and rendering."""
 from __future__ import annotations
-from game.ui.language import tr
+from game.ui.language import tr, language, remember_language, set_language
 from panda3d.core import loadPrcFileData
 loadPrcFileData('', '\n'.join([
     'window-title Behzad Color Territory',
@@ -95,7 +95,7 @@ class BehzadColorTerritory(ShowBase):
             self.taskMgr.add(self._profiled_tick,'color-territory-main-loop',sort=30)
             self.accept('window-event',self._on_window_event)
             props=WindowProperties()
-            props.setTitle(tr('Behzad Color Territory 0.17.11.1 | جنگ قلمرو رنگی بهزاد'))
+            props.setTitle(tr('Behzad Color Territory 0.17.11.2 | جنگ قلمرو رنگی بهزاد'))
             self.win.requestProperties(props)
         except Exception:
             self._shutdown_resources()
@@ -314,6 +314,22 @@ class BehzadColorTerritory(ShowBase):
         self.running=False
         self.accumulator=0.0
 
+    def switch_language(self):
+        # Change only presentation while in the main menu, not during a match.
+        if self.ui.mode!='menu':return
+        value='fa' if language()=='en' else 'en'
+        try:
+            remember_language(value)
+        except OSError:
+            self.ui.build_menu()
+            self.ui.rtl_caption('ذخیره زبان ممکن نیست.',0,.73,.85,.047)
+            return
+        set_language(value)
+        props=WindowProperties()
+        props.setTitle(tr('Behzad Color Territory 0.17.11.2 | جنگ قلمرو رنگی بهزاد'))
+        self.win.requestProperties(props)
+        self.ui.build_menu()
+
     def show_lobby(self):
         self.ui.build_lobby()
 
@@ -423,10 +439,11 @@ class BehzadColorTerritory(ShowBase):
                     self.net_status='وضعیت لابی دریافت‌شده نامعتبر است'
             elif name=='start' and self.network_mode=='client':
                 try:
+                    if not isinstance(ev.get('level'),dict):raise ValueError('Invalid level object')
                     spec=ArenaSpec.from_dict(ev['level'])
                     self._launch_match(spec)
                     self.net_status='مسابقه LAN'
-                except (ValueError,KeyError,TypeError) as exc:
+                except (ValueError,KeyError,TypeError,AttributeError,OverflowError,RecursionError) as exc:
                     self.net_status='نقشه دریافت‌شده نامعتبر است: '+str(exc)
                     self.ui.build_join_lobby()
             elif name=='input' and self.network_mode=='host':
@@ -473,10 +490,12 @@ class BehzadColorTerritory(ShowBase):
                     self._interactive_fx(ev,transmit=False)
             elif name=='snapshot' and self.network_mode=='client' and self.match:
                 try:
+                    paused=ev.get('paused',False)
+                    if type(paused) is not bool:raise ValueError('Invalid pause flag')
                     old=[row[:] for row in self.match.owner]
                     targets=apply_snapshot(self.match,ev['state'],apply_players=False)
                     self.smoother.ingest(targets)
-                    self.match.paused=bool(ev.get('paused',False))
+                    self.match.paused=paused
                     for y,row in enumerate(self.match.owner):
                         for x,owner in enumerate(row):
                             if owner!=old[y][x]:

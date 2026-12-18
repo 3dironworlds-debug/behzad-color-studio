@@ -2,7 +2,7 @@
 setlocal EnableExtensions DisableDelayedExpansion
 cd /d "%~dp0"
 echo ===========================================
-echo   BEHZAD COLOR STUDIO - RUN EDITOR SOURCE 0.17.11.1
+echo   BEHZAD COLOR STUDIO - RUN EDITOR SOURCE 0.17.11.2
 echo ===========================================
 rem Use exactly the same Python detection as the EXE builder.
 call "BUILD_WINDOWS.bat" --source-only

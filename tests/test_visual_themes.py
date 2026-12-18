@@ -110,7 +110,7 @@ class VisualThemeTests(unittest.TestCase):
             bat=(ROOT/filename).read_text(encoding='utf-8')
             self.assertIn(r'".venv\Scripts\python.exe" "main.py"',bat)
             self.assertNotIn('latest_release.txt', '\n'.join(line for line in bat.splitlines() if not line.lower().startswith('rem ')))
-            self.assertIn('0.17.11.1',bat)
+            self.assertIn('0.17.11.2',bat)
 
     def test_previous_scoring_and_two_player_controls_preserved(self):
         match=Match(read_level('neon_city.json'))

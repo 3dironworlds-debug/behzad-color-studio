@@ -100,4 +100,4 @@ class RuntimePreflightTests(TestCase):
         self.assertIn('import gltf; import simplepbr', source)
 
     def test_release_number_is_consistent(self):
-        self.assertEqual(build.BUILD_VERSION, '0.17.11.1')
+        self.assertEqual(build.BUILD_VERSION, '0.17.11.2')

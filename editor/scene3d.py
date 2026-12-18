@@ -67,7 +67,7 @@ class SceneEditor3D(ShowBase):
         self._rebuild_elapsed=0.0
         self._tool_buttons=[]
         self.world=None;self.marker=None
-        props=WindowProperties();props.setTitle(tr('Behzad Color Studio 0.17.11.1 | ویرایش سه‌بعدی جنگ قلمرو رنگی'))
+        props=WindowProperties();props.setTitle(tr('Behzad Color Studio 0.17.11.2 | ویرایش سه‌بعدی جنگ قلمرو رنگی'))
         self.win.requestProperties(props)
         self.camLens.setFar(400)
         self._build_world()

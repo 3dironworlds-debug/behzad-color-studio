@@ -6,7 +6,7 @@ Panda3D runtime. The central map is a precise editable plan view; the 3D
 preview uses the actual game renderer in a separate window.
 """
 from __future__ import annotations
-from game.ui.language import tr, language
+from game.ui.language import tr, language, remember_language, set_language, initialize_language
 import json
 from pathlib import Path
 from editor.child_processes import GameChildren
@@ -50,15 +50,19 @@ COLORS={'block':'#273249','spawn_blue':'#19c8ff','spawn_orange':'#ff9b3d',
         'speed_pad':'#46e9a2','paint_fountain':'#ff80be'}
 
 class Studio:
-    def __init__(self,root:tk.Tk):
+    def __init__(self,root:tk.Tk,document=None):
         self.root=root
-        self.root.title(tr('Behzad Color Studio 0.17.11.1 | محیط اختصاصی جنگ قلمرو رنگی بهزاد'))
+        self.root.title(tr('Behzad Color Studio 0.17.11.2 | محیط اختصاصی جنگ قلمرو رنگی بهزاد'))
         self.root.geometry('1240x810')
         self.root.minsize(1080,700)
         self.root.configure(bg=BG)
         self.game_children=GameChildren()  # Own Play / Preview subprocesses.
-        self.doc=LevelDocument.load(LEVELS/'island01.json')
-        self.doc.path=None  # Built-in demo is a template; never overwrite a bundled file.
+        self.restart_language=False
+        if document is None:
+            self.doc=LevelDocument.load(LEVELS/'island01.json')
+            self.doc.path=None  # Built-in demo is a template; never overwrite a bundled file.
+        else:
+            self.doc=document  # Preserve unsaved edits and undo/redo on a language restart.
         self.tool=tk.StringVar(value='block')
         self.status=tk.StringVar(value='ویرایشگر نقشه آماده است — با ابزارها روی میدان کلیک کنید.')
         self.theme_selection=tk.StringVar(value=self.doc.data.get('theme','sky_island'))
@@ -181,53 +185,87 @@ class Studio:
         return b
 
     def _build_ui(self):
-        top=tk.Frame(self.root,bg='#0b1428',height=70)
+        menu=tk.Menu(self.root,tearoff=False)
+        languages=tk.Menu(menu,tearoff=False)
+        languages.add_command(label='English',command=lambda:self.change_language('en'),
+                              state='disabled' if language()=='en' else 'normal')
+        languages.add_command(label='فارسی',command=lambda:self.change_language('fa'),
+                              state='disabled' if language()=='fa' else 'normal')
+        menu.add_cascade(label='Language / زبان',menu=languages)
+        self.root.configure(menu=menu)
+        rtl=language()=='fa'
+        leading='right' if rtl else 'left'
+        trailing='left' if rtl else 'right'
+        top=tk.Frame(self.root,bg='#0b1428')
         top.pack(side='top',fill='x')
-        top.pack_propagate(False)
         tk.Label(top,text='BEHZAD COLOR STUDIO',fg=ACCENT,bg=top['bg'],
-                 font=('Segoe UI',18,'bold')).pack(side='left',padx=(22,24),pady=15)
-        for title,callback,shade in [
+                 font=('Segoe UI',17,'bold')).pack(side='top',anchor='e' if rtl else 'w',padx=15,pady=(5,2))
+        actions=tk.Frame(top,bg=top['bg'])
+        actions.pack(fill='x',padx=8,pady=(0,5))
+        toolbar=[
+
             ('پروژه جدید',self.new_level,PANEL2),('باز کردن',self.open_level,PANEL2),
             ('ذخیره',self.save,PANEL2),('ذخیره با نام',self.save_as,PANEL2),
             ('بازگشت',self._undo,PANEL2),('تکرار',self._redo,PANEL2),
-            ('ویرایشگر 3D',self.open_scene3d,'#4f478f'),('پیش‌نمایش 3D',self.preview,'#255c7a'),('اجرای بازی  F5',self.play,'#247c67')]:
-            self._button(top,title,callback,color=shade).pack(side='left',padx=3,pady=10)
+            ('ویرایشگر 3D',self.open_scene3d,'#4f478f'),('پیش‌نمایش 3D',self.preview,'#255c7a'),('اجرای بازی  F5',self.play,'#247c67')]
+        self.toolbar_buttons=[]
+        for i,(title,callback,shade) in enumerate(toolbar):
+            # Two compact rows keep every action visible at the minimum width.
+            row,col=divmod(i,5)
+            if rtl:col=4-col
+            actions.columnconfigure(col,weight=1)
+            button=self._button(actions,title,callback,color=shade)
+            button.grid(row=row,column=col,sticky='ew',padx=2,pady=2)
+            self.toolbar_buttons.append(button)
         tk.Frame(self.root,bg=ACCENT,height=2).pack(fill='x')
         body=tk.PanedWindow(self.root,orient='horizontal',bg=BG,bd=0,sashwidth=6,
                             sashrelief='flat')
         body.pack(fill='both',expand=True,padx=10,pady=10)
-        left=tk.Frame(body,bg=PANEL,width=205)
-        body.add(left,minsize=195)
+        tools=tk.Frame(body,bg=PANEL,width=220)
         center=tk.Frame(body,bg=BG)
-        body.add(center,minsize=430,stretch='always')
-        right=tk.Frame(body,bg=PANEL,width=270)
-        body.add(right,minsize=245)
-        self._left_panel(left)
+        right=tk.Frame(body,bg=PANEL,width=335)
+        self.tools_panel=tools
+        self.properties_panel=right
+        if rtl:
+            body.add(right,minsize=245)
+            body.add(center,minsize=430,stretch='always')
+            body.add(tools,minsize=195)
+        else:
+            body.add(tools,minsize=195)
+            body.add(center,minsize=430,stretch='always')
+            body.add(right,minsize=245)
+        tools_canvas=tk.Canvas(tools,bg=PANEL,highlightthickness=0,bd=0)
+        tools_scroll=ttk.Scrollbar(tools,orient='vertical',command=tools_canvas.yview)
+        tools_canvas.configure(yscrollcommand=tools_scroll.set)
+        tools_scroll.pack(side=trailing,fill='y')
+        tools_canvas.pack(side=leading,fill='both',expand=True)
+        tools_inner=tk.Frame(tools_canvas,bg=PANEL)
+        tools_window=tools_canvas.create_window((0,0),window=tools_inner,anchor='nw')
+        tools_inner.bind('<Configure>',lambda e:tools_canvas.configure(scrollregion=tools_canvas.bbox('all')))
+        tools_canvas.bind('<Configure>',lambda e:tools_canvas.itemconfigure(tools_window,width=e.width))
+        self._left_panel(tools_inner)
         self._viewport(center)
         # Properties extend with future game features: scroll rather than clipping.
         right_canvas=tk.Canvas(right,bg=PANEL,highlightthickness=0,bd=0)
         right_scroll=ttk.Scrollbar(right,orient='vertical',command=right_canvas.yview)
         right_canvas.configure(yscrollcommand=right_scroll.set)
-        right_scroll.pack(side='right',fill='y')
-        right_canvas.pack(side='left',fill='both',expand=True)
+        right_scroll.pack(side=trailing,fill='y')
+        right_canvas.pack(side=leading,fill='both',expand=True)
         right_inner=tk.Frame(right_canvas,bg=PANEL)
         right_window=right_canvas.create_window((0,0),window=right_inner,anchor='nw')
         right_inner.bind('<Configure>',lambda e:right_canvas.configure(scrollregion=right_canvas.bbox('all')))
         right_canvas.bind('<Configure>',lambda e:right_canvas.itemconfigure(right_window,width=e.width))
         self.right_canvas=right_canvas
         self._right_panel(right_inner)
-        if language() == 'en':
-            # PanedWindow otherwise expands the right canvas to its requested width.
-            def initial_panes():
-                if body.winfo_width() > 1000:
-                    body.sash_place(0, 220, 0)
-                    body.sash_place(1, body.winfo_width()-335, 0)
-            self.root.after(80, initial_panes)
+        def initial_panes():
+            if body.winfo_width() > 1000:
+                body.sash_place(0, 335 if rtl else 220, 0)
+                body.sash_place(1, body.winfo_width()-(220 if rtl else 335), 0)
+        self._pane_timer=self.root.after(80,initial_panes)
         bottom=tk.Frame(self.root,bg='#0b1428',height=36)
         bottom.pack(fill='x',side='bottom')
-        self._label(bottom,'  محیط طراحی نقشه — آزمون سه‌بعدی با F6',color=ACCENT).pack(side='left',padx=10)
-        self._label(bottom,'',color=MUTED).pack(side='left')
-        self._variable_label(bottom,self.status,color=MUTED,size=9,maxchars=92).pack(side='right',padx=16)
+        self._label(bottom,'  محیط طراحی نقشه — آزمون سه‌بعدی با F6',color=ACCENT).pack(side=leading,padx=10)
+        self._variable_label(bottom,self.status,color=MUTED,size=9,maxchars=92).pack(side=trailing,padx=16)
 
     def _left_panel(self,parent):
         self._button(parent,'ساخت بازی ویندوز EXE',self.export_windows_game,color='#247c67').pack(fill='x',padx=10,pady=(12,7))
@@ -250,9 +288,11 @@ class Studio:
     def _viewport(self,parent):
         header=tk.Frame(parent,bg=PANEL2,height=48)
         header.pack(fill='x')
-        self._label(header,'نمای طراحی زمین (ویرایش مستقیم)',size=12,bold=True).pack(side='right',padx=16,pady=10)
-        self._button(header,'−',lambda:self._zoom(.82),width=2).pack(side='left',padx=4,pady=3)
-        self._button(header,'+',lambda:self._zoom(1.22),width=2).pack(side='left',padx=4,pady=3)
+        leading='right' if language()=='fa' else 'left'
+        trailing='left' if leading=='right' else 'right'
+        self._label(header,'نمای طراحی زمین (ویرایش مستقیم)',size=12,bold=True).pack(side=leading,padx=16,pady=10)
+        self._button(header,'−',lambda:self._zoom(.82),width=2).pack(side=trailing,padx=4,pady=3)
+        self._button(header,'+',lambda:self._zoom(1.22),width=2).pack(side=trailing,padx=4,pady=3)
         wrap=tk.Frame(parent,bg=BG)
         wrap.pack(fill='both',expand=True,pady=5)
         self.canvas=tk.Canvas(wrap,background='#111a30',highlightthickness=0,
@@ -332,11 +372,12 @@ class Studio:
     def _root_destroyed(self,event):
         """Cancel timed refresh before Tk destroys its callback command."""
         if event.widget is self.root:
-            timer=getattr(self,'_poll_timer',None)
-            if timer is not None:
-                try:self.root.after_cancel(timer)
-                except tk.TclError:pass
-            self._poll_timer=None
+            for name in ('_poll_timer','_pane_timer'):
+                timer=getattr(self,name,None)
+                if timer is not None:
+                    try:self.root.after_cancel(timer)
+                    except tk.TclError:pass
+                setattr(self,name,None)
 
     def _poll_3d_edits(self):
         """Reflect 3D edits in 2D editor without overwriting unsaved changes."""
@@ -968,7 +1009,7 @@ class Studio:
 
     def _update_title(self):
         flag=' *' if self.doc.dirty else ''
-        self.root.title(tr(f'Behzad Color Studio 0.17.11.1 | {self.doc.data.get("title","")}{flag}'))
+        self.root.title(tr(f'Behzad Color Studio 0.17.11.2 | {self.doc.data.get("title","")}{flag}'))
 
     def _confirm_discard(self):
         if not self.doc.dirty:return True
@@ -1073,6 +1114,22 @@ class Studio:
         # Avoid orphaned streaming audio after the parent window disappears.
         self.game_children.close_all()
 
+    def change_language(self,value):
+        if value==language():return
+        if not messagebox.askyesno(tr('تغییر زبان'),
+                tr('ویرایشگر با زبان جدید باز می‌شود. نقشه و تاریخچه ویرایش حفظ می‌شوند؛ پیش‌نمایش‌های باز بسته خواهند شد. ادامه می‌دهید؟'),
+                parent=self.root):
+            return
+        try:
+            remember_language(value)
+        except OSError:
+            messagebox.showerror(tr('خطا'),tr('ذخیره زبان ممکن نیست.'),parent=self.root)
+            return
+        set_language(value)
+        self.restart_language=True
+        self._close_games()
+        self.root.destroy()
+
     def _quit(self):
         if self._confirm_discard():
             self._close_games()
@@ -1080,25 +1137,31 @@ class Studio:
 
 
 def main():
-    root=tk.Tk()
-    try:
-        from pathlib import Path
-        ico=ROOT/'assets'/'branding'/'icon.ico'
-        if ico.exists():root.iconbitmap(str(ico))
-    except (tk.TclError,OSError):pass
-    import traceback
-    def report_callback_exception(exc_type,exc_value,exc_tb):
-        logdir=Path.home()/'BehzadColorStudio'
-        logdir.mkdir(parents=True,exist_ok=True)
-        message=''.join(traceback.format_exception(exc_type,exc_value,exc_tb))
-        (logdir/'editor_error.log').write_text(message,encoding='utf-8')
-        messagebox.showerror(tr('خطای ویرایشگر'),tr('خطا در editor_error.log ثبت شد.\n'+str(exc_value)),parent=root)
-    root.report_callback_exception=report_callback_exception
-    studio=Studio(root)
-    try:
-        root.mainloop()
-    finally:
-        # Covers root.quit(), unexpected Tk errors, and alternate exit paths.
-        studio._close_games()
+    initialize_language()
+    document=None
+    while True:
+        root=tk.Tk()
+        try:
+            from pathlib import Path
+            ico=ROOT/'assets'/'branding'/'icon.ico'
+            if ico.exists():root.iconbitmap(str(ico))
+        except (tk.TclError,OSError):pass
+        import traceback
+        def report_callback_exception(exc_type,exc_value,exc_tb):
+            logdir=Path.home()/'BehzadColorStudio'
+            logdir.mkdir(parents=True,exist_ok=True)
+            message=''.join(traceback.format_exception(exc_type,exc_value,exc_tb))
+            (logdir/'editor_error.log').write_text(message,encoding='utf-8')
+            messagebox.showerror(tr('خطای ویرایشگر'),tr('خطا در editor_error.log ثبت شد.\n'+str(exc_value)),parent=root)
+        root.report_callback_exception=report_callback_exception
+        studio=Studio(root,document=document)
+        try:
+            root.mainloop()
+        finally:
+            # Covers root.quit(), unexpected Tk errors, and alternate exit paths.
+            studio._close_games()
+
+        if not studio.restart_language:return
+        document=studio.doc
 
 if __name__=='__main__':main()

@@ -24,7 +24,7 @@ LIVE = ROOT / 'dist' / 'BehzadColorTerritory'
 BACKUP = ROOT / 'dist' / '_previous_good'
 LATEST_POINTER = ROOT / 'dist' / 'latest_release.txt'
 EXE_NAME = 'BehzadColorStudio.exe'
-BUILD_VERSION = '0.17.11.1'
+BUILD_VERSION = '0.17.11.2'
 # PyInstaller resolves generated .spec datas relative to the .spec directory.
 # Keep the spec alongside main.py/assets/levels/config, NOT in build/spec.
 SPEC_DIR = ROOT

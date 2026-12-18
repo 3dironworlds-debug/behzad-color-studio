@@ -2,7 +2,7 @@
 setlocal EnableExtensions DisableDelayedExpansion
 cd /d "%~dp0"
 echo ==========================================
-echo   BEHZAD COLOR TERRITORY - SOURCE GAME 0.17.11.1
+echo   BEHZAD COLOR TERRITORY - SOURCE GAME 0.17.11.2
 echo ==========================================
 rem Use current sources, NEVER an older installed EXE pointed to by dist.
 if not exist ".venv\Scripts\python.exe" goto :missing

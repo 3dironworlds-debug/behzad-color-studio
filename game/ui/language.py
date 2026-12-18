@@ -4,6 +4,9 @@ Persian is the original default. Select English before constructing a UI.
 from __future__ import annotations
 import os
 import re
+import json
+import tempfile
+from pathlib import Path
 from game.ui.english_catalog import ENGLISH
 
 ENV = 'BCT_LANGUAGE'
@@ -15,6 +18,51 @@ def set_language(value):
     if value not in ('fa', 'en'):
         raise ValueError('Language must be fa or en')
     os.environ[ENV] = value
+
+
+def preference_path():
+    # Keep display preference outside the source repository and map format.
+    override=os.environ.get('BCT_PREFERENCES_PATH')
+    return Path(override) if override else Path.home()/'BehzadColorStudio'/'language.json'
+
+
+def saved_language():
+    try:
+        path=preference_path()
+        if path.stat().st_size>4096:return 'fa'
+        value=json.loads(path.read_text(encoding='utf-8'))
+        if isinstance(value,dict) and value.get('language') in ('fa','en'):
+            return value['language']
+    except (OSError,ValueError,TypeError):
+        pass
+    return 'fa'
+
+
+def remember_language(value):
+    if value not in ('fa','en'):raise ValueError('Language must be fa or en')
+    path=preference_path()
+    path.parent.mkdir(parents=True,exist_ok=True)
+    temporary=None
+    try:
+        with tempfile.NamedTemporaryFile(mode='w',encoding='utf-8',newline='\n',
+                                         dir=path.parent,prefix='.language-',delete=False) as handle:
+            temporary=Path(handle.name)
+            json.dump({'language':value},handle)
+            handle.write('\n')
+        os.replace(temporary,path)
+    finally:
+        if temporary is not None:temporary.unlink(missing_ok=True)
+
+
+def initialize_language(explicit=None,*,remember=False):
+    # CLI > valid inherited environment > saved preference > Persian.
+    override=os.environ.get(ENV,'').lower()
+    value=explicit if explicit is not None else (override if override in ('fa','en') else saved_language())
+    if remember and (explicit is not None or override in ('fa','en')):
+        remember_language(value)
+    set_language(value)
+    return value
+
 
 _FIELDS = re.compile(r'\{(\d+)\}')
 

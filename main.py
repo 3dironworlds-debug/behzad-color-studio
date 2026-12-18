@@ -1,6 +1,6 @@
 """Game entry point, including the staged EXE graphics smoke test."""
 from __future__ import annotations
-from game.ui.language import set_language
+from game.ui.language import initialize_language, set_language
 
 import argparse
 import sys
@@ -331,10 +331,18 @@ def main(argv=None) -> int:
     parser.add_argument('--smoke-report', type=Path, default=None)
     parser.add_argument('--smoke-metrics', type=Path, default=None,
                         help='Write REAL staged GPU-window frame timings during smoke test')
-    parser.add_argument('--language', choices=('fa','en'), default=None, help='Display language (default: Persian; inherits BCT_LANGUAGE)')
+    parser.add_argument('--language', choices=('fa','en'), default=None, help='Display language (CLI, environment, stored preference, then Persian)')
     args = parser.parse_args(argv)
-    if args.language is not None:
-        set_language(args.language)
+    # Explicit language or normal language launcher updates the preference,
+    # but smoke tests, previews and child tools must not write user settings.
+    remember=(not (args.editor_smoke or args.smoke_test or args.preview or args.scene3d
+                   or args.scene3d_smoke or args.character_preview)
+              and (args.language is not None or __import__('os').environ.get('BCT_REMEMBER_LANGUAGE')=='1'))
+    try:
+        initialize_language(args.language,remember=remember)
+    except OSError:
+        # A non-writable preference directory must not prevent launching.
+        initialize_language(args.language)
     if args.editor_smoke:
         # PyInstaller's --windowed executable has no attached console and may
         # not contain retrievable .py source files. Never use inspect.getsource

@@ -117,7 +117,7 @@ def stage_resources(request: ExportRequest, stage: Path) -> dict:
     manifest = {'format': FORMAT_VERSION, 'title': request.title.strip(),
                 'exe_name': request.exe_name, 'levels': [name for _, name in levels],
                 'modes': list(request.modes),
-                'editor_version': '0.17.11.1'}
+                'editor_version': '0.17.11.2'}
     (stage / 'export_manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
     return manifest
 
@@ -215,7 +215,7 @@ def write_game_integrity_manifest(release: Path, manifest: dict) -> Path:
         raise ExportError('Missing compiled game files')
     record={'format':'BCT-WINDOWS-FILES-SHA256-1',
             'game_exe':checked_exe_name(manifest['exe_name'])+'.exe',
-            'source_version':'0.17.11.1', 'files':items}
+            'source_version':'0.17.11.2', 'files':items}
     output.write_text(json.dumps(record,indent=2,ensure_ascii=False),encoding='utf-8')
     verify_game_integrity_manifest(release)
     return output

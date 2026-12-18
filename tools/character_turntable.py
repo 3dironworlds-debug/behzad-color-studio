@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from panda3d.core import loadPrcFileData, AmbientLight, DirectionalLight, Vec3, WindowProperties, Filename
-loadPrcFileData('','win-size 1100 700\nwindow-title Behzad Color Studio 0.17.11.1 - GLB Animation Studio\nsync-video 1')
+loadPrcFileData('','win-size 1100 700\nwindow-title Behzad Color Studio 0.17.11.2 - GLB Animation Studio\nsync-video 1')
 from direct.showbase.ShowBase import ShowBase
 from game.player.rigged_assets import try_attach_actor, load_manifest, RigBlueprint
 from game.player.skeletal_animation import SkeletalAnimationController

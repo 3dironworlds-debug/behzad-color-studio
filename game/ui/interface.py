@@ -103,6 +103,7 @@ class Interface:
         self.mode='menu'
         self.background.show()
         x=0
+        self.lobby_action('English / فارسی',0,.57,self.app.switch_language,width=.77,height=.115)
         self.button('start',x,.26,self.app.show_lobby,scale=.40)
         self.button('help',x,.00,self.app.show_help,scale=.40)
         self.button('about',x,-.26,self.app.show_about,scale=.40)
@@ -304,7 +305,7 @@ class Interface:
         else:
             self.rtl_caption('پس از اتصال، دکمهٔ آماده‌ام فعال می‌شود',
                              0,-.550,.83,.041,target=root)
-        self.lobby_action('بازگشت',0,-.738,self.app.back_to_menu,target=root,width=.8)
+        self.lobby_action('بازگشت به منو',0,-.738,self.app.back_to_menu,target=root,width=.8)
 
     def build_hud(self):
         self.clear()

@@ -35,7 +35,7 @@ class WindowsBuilderTests(unittest.TestCase):
 
     def test_preflight_build_resources(self):
         check_packaging_inputs()
-        self.assertEqual(BUILD_VERSION, '0.17.11.1')
+        self.assertEqual(BUILD_VERSION, '0.17.11.2')
 
     def test_windows_batch_python_probe_is_parseable_and_uses_no_cmd_caret(self):
         """Regression: 0.1.2 used ^> inside Python -c and rejected installed Python."""

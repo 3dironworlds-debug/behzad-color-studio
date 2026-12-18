@@ -2,7 +2,7 @@
 setlocal EnableExtensions DisableDelayedExpansion
 cd /d "%~dp0"
 echo ==========================================
-echo   BEHZAD COLOR STUDIO - SOURCE EDITOR 0.17.11.1
+echo   BEHZAD COLOR STUDIO - SOURCE EDITOR 0.17.11.2
 echo ==========================================
 rem Deliberately prefer current source.  Older ZIPs launched a stale EXE from
 rem dist/latest_release.txt after copy-over, hiding all newly installed changes.

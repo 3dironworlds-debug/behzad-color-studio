@@ -112,7 +112,7 @@ class MandatoryCharactersTests(unittest.TestCase):
         self.assertIn('Old release preserved',builder)
 
     def test_version_is_visible_and_packaged(self):
-        self.assertEqual(VERSION,'0.17.11.1')
+        self.assertEqual(VERSION,'0.17.11.2')
         self.assertEqual(BUILD_VERSION,VERSION)
         check_packaging_inputs()
         self.assertIn(VERSION,(ROOT/'editor/studio.py').read_text(encoding='utf-8'))

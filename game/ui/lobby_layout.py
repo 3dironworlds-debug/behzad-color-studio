@@ -7,7 +7,7 @@ all the controls on top of a text-bearing splash image.
 from __future__ import annotations
 from dataclasses import dataclass
 
-VERSION='0.17.11.1'
+VERSION='0.17.11.2'
 
 @dataclass(frozen=True)
 class Area:

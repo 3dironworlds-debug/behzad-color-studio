@@ -5,7 +5,7 @@ rem Force safe UTF-8 output even when Windows uses a legacy console code page.
 set "PYTHONIOENCODING=utf-8:backslashreplace"
 set "PYTHONUTF8=1"
 echo ===========================================
-echo   BEHZAD COLOR STUDIO - BUILDER 0.17.11.1
+echo   BEHZAD COLOR STUDIO - BUILDER 0.17.11.2
 echo ===========================================
 rem Keep the probe outside IF parenthesized blocks.  The previous escaped operator inside
 rem a Python -c string was treated inconsistently by CMD on Windows.

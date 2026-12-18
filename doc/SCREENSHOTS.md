@@ -1,6 +1,6 @@
 # Live editor screenshot gallery
 
-All 22 PNGs below were captured from running Tkinter windows using bundled examples on a 1600×1000 virtual display. No gameplay/GPU rendering is implied. The English main/export capture uses an unsaved English example title. The visual logic, material and cinematic views are editor previews. Original historical preview images are separately retained in `doc/`.
+All 22 v0.17.11.2 editor PNGs below were captured from running Tkinter windows using bundled examples on a 1600×1000 virtual display. No gameplay/GPU rendering is implied. The English main/export capture uses an unsaved English example title. The visual logic, material and cinematic views are editor previews. Original historical preview images are separately retained in `doc/`.
 
 ## Map editor
 

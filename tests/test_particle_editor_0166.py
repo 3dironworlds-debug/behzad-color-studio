@@ -156,7 +156,7 @@ class ParticleEditorTests(unittest.TestCase):
     def test_windows_builder_and_entrypoints_include_new_demo(self):
         src=(ROOT/'tools/windows_builder.py').read_text(encoding='utf-8')
         self.assertIn("Path('levels/particle_showcase.json')",src)
-        self.assertIn('0.17.11.1',src)
+        self.assertIn('0.17.11.2',src)
         for name in ('BUILD_WINDOWS.bat','START_HERE.bat','RUN_EDITOR.bat'):
             self.assertTrue((ROOT/name).is_file())
 

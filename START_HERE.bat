@@ -2,7 +2,7 @@
 setlocal EnableExtensions
 cd /d "%~dp0"
 echo ===============================================
-echo  BEHZAD COLOR STUDIO - ENGINE START 0.17.11.1
+echo  BEHZAD COLOR STUDIO - ENGINE START 0.17.11.2
 echo ===============================================
 call "BUILD_WINDOWS.bat"
 if errorlevel 1 (

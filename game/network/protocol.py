@@ -21,12 +21,70 @@ def encode(message):
     return packed
 
 
+def _unique_pairs(pairs):
+    result={}
+    for key,value in pairs:
+        if key in result:raise ValueError('Duplicate LAN object key')
+        result[key]=value
+    return result
+
+
+def _finite_float(value):
+    number=float(value)
+    if not math.isfinite(number):raise ValueError('Non-finite LAN number')
+    return number
+
+
+def _reject_constant(value):
+    raise ValueError('Invalid LAN numeric constant')
+
+
 def decode(line):
     if len(line)>MAX_FRAME:raise ValueError('Oversize LAN frame')
-    result=json.loads(line)
+    try:
+        # Cap container depth before invoking the JSON decoder, even on
+        # Python builds with a higher native JSON recursion limit.
+        text=line.decode('utf-8') if isinstance(line,(bytes,bytearray)) else line
+        depth=0;quoted=False;escaped=False
+        for char in text:
+            if quoted:
+                if escaped:escaped=False
+                elif char=='\\':escaped=True
+                elif char=='"':quoted=False
+            elif char=='"':quoted=True
+            elif char in '[{':
+                depth+=1
+                if depth>64:raise ValueError('LAN frame nesting limit exceeded')
+            elif char in ']}':depth-=1
+        # Refuse ambiguous duplicate fields, NaN, Infinity, and float overflow.
+        result=json.loads(text,object_pairs_hook=_unique_pairs,
+                          parse_constant=_reject_constant,parse_float=_finite_float)
+    except (RecursionError,OverflowError,UnicodeError) as exc:
+        raise ValueError('Malformed LAN frame') from exc
     if not isinstance(result,dict) or not isinstance(result.get('type'),str):
         raise ValueError('Invalid LAN frame')
     return result
+
+
+def _mapping(value):
+    if not isinstance(value,dict):raise ValueError('Expected network object')
+    return value
+
+
+def _player_value(mapping, player, default=None):
+    mapping=_mapping(mapping)
+    if player in mapping and str(player) in mapping:
+        raise ValueError('Duplicate player key')
+    return mapping.get(str(player),mapping.get(player,default))
+
+
+def _number(value, minimum, maximum):
+    if type(value) not in (int,float):raise ValueError('Invalid network number type')
+    try:number=float(value)
+    except OverflowError as exc:raise ValueError('Network number out of range') from exc
+    if not math.isfinite(number) or not minimum<=number<=maximum:
+        raise ValueError('Network number out of range')
+    return number
 
 
 def level_data(spec):
@@ -65,10 +123,10 @@ def validated_input(message):
     a,b=message.get('dx',0),message.get('dy',0)
     if type(a) not in (float,int) or type(b) not in (float,int):
         raise ValueError('Invalid direction types')
-    a=float(a);b=float(b)
-    if not math.isfinite(a) or not math.isfinite(b):raise ValueError('Invalid direction')
-    if not -1<=a<=1 or not -1<=b<=1:raise ValueError('Direction out of range')
-    return a,b,bool(message.get('bomb',False))
+    a=_number(a,-1.,1.);b=_number(b,-1.,1.)
+    bomb=message.get('bomb',False)
+    if type(bomb) is not bool:raise ValueError('Invalid bomb flag')
+    return a,b,bomb
 
 
 def validated_grenade_input(message):
@@ -91,38 +149,48 @@ def apply_snapshot(match,snap,*,apply_players=True):
     """Guest-only: replace state with host snapshot after dimensions validation."""
     from game.core.state import Match
     if not isinstance(match,Match):raise TypeError('match required')
+    try:
+        return _validated_snapshot(match,snap,apply_players=apply_players)
+    except (KeyError,TypeError,AttributeError,IndexError,OverflowError,RecursionError) as exc:
+        raise ValueError('Malformed host snapshot') from exc
+
+
+def _validated_snapshot(match,snap,*,apply_players):
+    snap=_mapping(snap)
     owners=snap['owners'];width=match.spec.width;height=match.spec.height
     if not isinstance(owners,list) or len(owners)!=height or any(
             not isinstance(row,list) or len(row)!=width or any(type(o)!=int or o not in (0,1,2) for o in row)
             for row in owners):
         raise ValueError('Network terrain dimensions or owners invalid')
-    positions=snap['players']
-    if not isinstance(positions,dict):raise ValueError('Invalid player state')
+    if any(owners[y][x]!=0 for x,y in match.blocked):
+        raise ValueError('Blocked tiles cannot be owned')
+    positions=_mapping(snap['players'])
     normalized={}
     for i in (1,2):
-        data=positions[str(i)] if str(i) in positions else positions[i]
-        x=float(data['x']);y=float(data['y']);heading=float(data['heading'])
-        if not all(map(math.isfinite,(x,y,heading))):raise ValueError('Non-finite runner')
-        if abs(x)>match.spec.width*match.spec.tile_size or abs(y)>match.spec.height*match.spec.tile_size:
-            raise ValueError('Runner outside arena bounds')
+        data=_mapping(_player_value(positions,i))
+        x=_number(data['x'],-width*match.spec.tile_size,width*match.spec.tile_size)
+        y=_number(data['y'],-height*match.spec.tile_size,height*match.spec.tile_size)
+        heading=_number(data['heading'],-1e9,1e9)
         normalized[i]=(x,y,heading)
     scores=[sum((2 if match.spec.powers.double_score and (x,y) in match.bonus_cells else 1)
                 for y,row in enumerate(owners) for x,v in enumerate(row) if v==i) for i in (1,2)]
-    if int(snap['scores'].get('1',-1))!=scores[0] or int(snap['scores'].get('2',-1))!=scores[1]:
-        raise ValueError('Network score mismatch')
-    elapsed=float(snap['elapsed'])
-    if not math.isfinite(elapsed) or elapsed<0 or elapsed>match.spec.duration+.1:
-        raise ValueError('Invalid match time')
+    for player in (1,2):
+        score=_player_value(snap['scores'],player)
+        if type(score) is not int or score!=scores[player-1]:
+            raise ValueError('Network score mismatch')
+    elapsed=_number(snap['elapsed'],0,match.spec.duration+.1)
+    finished=snap['finished']
+    if type(finished) is not bool:raise ValueError('Invalid match finished flag')
     # Validate network combat state before changing client world.
     from game.core.grenade import GrenadeSettings
     settings=match.spec.grenade
     health={};grenade_cooldown={}
     for player in (1,2):
-        raw=snap.get('health',{}).get(str(player),settings.max_health)
+        raw=_player_value(snap.get('health',{}),player,settings.max_health)
         if type(raw) is not int or not 0<=raw<=settings.max_health:
             raise ValueError('Invalid network health')
         health[player]=raw
-        cool=snap.get('grenade_cooldown',{}).get(str(player),0.)
+        cool=_player_value(snap.get('grenade_cooldown',{}),player,0.)
         if type(cool) not in (float,int) or not math.isfinite(cool) or not 0<=cool<=settings.cooldown+.01:
             raise ValueError('Invalid network grenade cooldown')
         grenade_cooldown[player]=float(cool)
@@ -177,10 +245,6 @@ def apply_snapshot(match,snap,*,apply_players=True):
         any(not isinstance(n,str) for n in fired) or len(fired)!=len(set(fired)) or
         not set(fired).issubset(valid_timer_ids)):
         raise ValueError('Invalid host visual-logic trigger state')
-    match.owner=[row[:] for row in owners]
-    match.score={1:scores[0],2:scores[1]}
-    match.elapsed=min(elapsed,match.spec.duration)
-    match.finished=bool(snap['finished'])
     # 0.9 survival warnings are host-authoritative; guests never roll RNG.
     wave=snap.get('wave_number',0)
     if type(wave) is not int or not 0<=wave<=10000:
@@ -208,29 +272,24 @@ def apply_snapshot(match,snap,*,apply_players=True):
     reason=snap.get('finish_reason')
     if reason not in (None,'timed','time','territory','score','survival','health'):
         raise ValueError('Unknown result reason')
-    match.hazards=new_hazards
-    match.wave_number=wave
-    match.finish_reason=reason
     winner=snap.get('winner')
-    if winner not in (None,0,1,2):raise ValueError('Invalid match result')
-    match.winner=winner
+    if winner is not None and (type(winner) is not int or winner not in (0,1,2)):
+        raise ValueError('Invalid match result')
     # Bound all untrusted ability timers and traps before accepting the snapshot.
     new_powers={}
     new_effects={}
     for name in ('shield_left','speed_left','slow_left','frozen_left','emp_left'):
         values={}
         for i in (1,2):
-            value=float(snap.get(name,{}).get(str(i),0.))
-            if not math.isfinite(value) or not 0<=value<=20.:raise ValueError('Invalid ability timer')
+            value=_number(_player_value(snap.get(name,{}),i,0.),0.,20.)
             values[i]=value
         new_effects[name]=values
     for i in (1,2):
         values={}
-        payload=snap.get('power_cooldown',{}).get(str(i),{})
+        payload=_player_value(snap.get('power_cooldown',{}),i,{})
         if not isinstance(payload,dict):raise ValueError('Invalid cooldown data')
         for key in ABILITIES:
-            value=float(payload.get(key,0.))
-            if not math.isfinite(value) or not 0<=value<=COOLDOWNS[key]+.01:raise ValueError('Invalid cooldown')
+            value=_number(payload.get(key,0.),0.,COOLDOWNS[key]+.01)
             values[key]=value
         new_powers[i]=values
     traps=snap.get('traps',[])
@@ -239,15 +298,12 @@ def apply_snapshot(match,snap,*,apply_players=True):
     for trap in traps:
         if not isinstance(trap,dict):raise ValueError('Invalid trap')
         x,y,owner=trap.get('x'),trap.get('y'),trap.get('owner')
-        ttl=float(trap.get('ttl',0))
+        ttl=_number(trap.get('ttl',0),0.,36.)
         if (type(x) is not int or type(y) is not int or type(owner) is not int
             or owner not in (1,2) or not 0<=x<width or not 0<=y<height
             or (x,y) in match.blocked or not math.isfinite(ttl) or not 0<ttl<=36):
             raise ValueError('Invalid trap')
         validated_traps.append(dict(x=x,y=y,owner=owner,ttl=ttl))
-    match.power_cooldown=new_powers
-    for name,values in new_effects.items():setattr(match,name,values)
-    match.traps=validated_traps
     from game.core.interactions import INTERACTIVE_COOLDOWNS
     pads=snap.get('pad_cooldown',{})
     if not isinstance(pads,dict) or len(pads)>48:
@@ -257,10 +313,20 @@ def apply_snapshot(match,snap,*,apply_players=True):
         raise ValueError('Unexpected interactive cooldown cells')
     updated={}
     for cell,kind in match.interactive.items():
-        ttl=float(pads.get(f'{cell[0]},{cell[1]}',0.))
-        if not math.isfinite(ttl) or not 0<=ttl<=INTERACTIVE_COOLDOWNS[kind]+.01:
-            raise ValueError('Invalid interactive cooldown timer')
-        updated[cell]=ttl
+        updated[cell]=_number(pads.get(f'{cell[0]},{cell[1]}',0.),0.,INTERACTIVE_COOLDOWNS[kind]+.01)
+    bombs={i:min(22.,_number(_player_value(snap.get('bomb_cooldown',{}),i,0.),0.,22.01)) for i in (1,2)}
+    # Commit only after every field and all physics bodies have been validated.
+    match.owner=[row[:] for row in owners]
+    match.score={1:scores[0],2:scores[1]}
+    match.elapsed=min(elapsed,match.spec.duration)
+    match.finished=finished
+    match.hazards=new_hazards
+    match.wave_number=wave
+    match.finish_reason=reason
+    match.winner=winner
+    match.power_cooldown=new_powers
+    for name,values in new_effects.items():setattr(match,name,values)
+    match.traps=validated_traps
     match.pad_cooldown=updated
     match.physics.apply_validated_snapshot(physics_states)
     match.graph_fired=set(fired)
@@ -268,9 +334,8 @@ def apply_snapshot(match,snap,*,apply_players=True):
     match.grenades=grenades
     match.special_events=safe_events
     match.grenade_cooldown=grenade_cooldown
+    match.bomb_cooldown=bombs
     for i in (1,2):
-        cool=float(snap.get('bomb_cooldown',{}).get(str(i),0))
-        match.bomb_cooldown[i]=max(0.,min(22.,cool))
         if apply_players:
             match.runners[i].x,match.runners[i].y,match.runners[i].heading=normalized[i]
     return normalized
